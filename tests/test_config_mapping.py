@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from espsync.config import AppConfig, DeviceConfig, LightConfig, RoomConfig, load_config, save_config
-from espsync.mapping import (
+from lightsync.config import AppConfig, DeviceConfig, LightConfig, RoomConfig, load_config, save_config
+from lightsync.mapping import (
     SCREEN_PRESETS,
     lamp_region,
     light_regions,

@@ -7,10 +7,10 @@ import struct
 import numpy as np
 import pytest
 
-import espsync.hue as hue
-import espsync.lights.hue as hue_out
-from espsync.config import AppConfig, HueBridgeConfig, LightConfig, SyncSettings
-from espsync.hue import (
+import lightsync.hue as hue
+import lightsync.lights.hue as hue_out
+from lightsync.config import AppConfig, HueBridgeConfig, LightConfig, SyncSettings
+from lightsync.hue import (
     HueArea,
     HueChannel,
     HueError,
@@ -21,7 +21,7 @@ from espsync.hue import (
     restore_payload,
     room_to_hue,
 )
-from espsync.lights.hue import HueEntertainmentStream, HueLightOutput, huestream_packet, to_rgb16
+from lightsync.lights.hue import HueEntertainmentStream, HueLightOutput, huestream_packet, to_rgb16
 
 AREA_ID = "1a8d99cc-967b-44f2-9202-43f976c0fa6b"
 
@@ -172,7 +172,7 @@ def test_pair_once_success_and_link_button(monkeypatch):
         asyncio.run(hue.pair_once("h"))
     method, path, body = calls[0]
     assert (method, path) == ("POST", "/api") and body["generateclientkey"] is True
-    assert body["devicetype"].startswith("espsync#") and len(body["devicetype"]) <= 28
+    assert body["devicetype"].startswith("lightsync#") and len(body["devicetype"]) <= 28
 
     req, _ = _fake_request([(200, {}, [{"success": {"username": "user", "clientkey": "AB" * 16}}])])
     monkeypatch.setattr(hue, "request", req)
@@ -552,7 +552,7 @@ def test_output_reports_channel_missing_from_area():
 
 # ---------------------------------------------------------------------- engine
 def test_engine_streams_hue_lights(monkeypatch):
-    from espsync import engine as engine_mod
+    from lightsync import engine as engine_mod
 
     api = FakeApi(_area((0, 1)))
     transports: list[FakeTransport] = []
@@ -596,7 +596,7 @@ def test_engine_streams_hue_lights(monkeypatch):
 
 
 def test_engine_restart_keeps_hue_area_streaming(monkeypatch):
-    from espsync import engine as engine_mod
+    from lightsync import engine as engine_mod
 
     stops = []
 

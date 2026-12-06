@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from espsync.capture.base import SRGB_TO_LINEAR, Frame, bgra_to_linear
-from espsync.color import (
+from lightsync.capture.base import SRGB_TO_LINEAR, Frame, bgra_to_linear
+from lightsync.color import (
     ColorProcessor,
     LetterboxDetector,
     Smoother,
@@ -12,7 +12,7 @@ from espsync.color import (
     srgb_to_linear,
     tonemap,
 )
-from espsync.config import SyncSettings
+from lightsync.config import SyncSettings
 
 
 def test_srgb_roundtrip():

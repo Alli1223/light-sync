@@ -7,12 +7,12 @@ import time
 import numpy as np
 import pytest
 
-from espsync import effects as fx
-from espsync import wow
-from espsync.capture.base import SRGB_TO_LINEAR, Frame, bgra_to_linear
-from espsync.color import linear_to_srgb, srgb_to_linear
-from espsync.config import AppConfig, LightConfig, RoomConfig, SyncSettings
-from espsync.wow import PROBE_SIZE, WowSignal, decode_signal, hide_strip, render_strip
+from lightsync import effects as fx
+from lightsync import wow
+from lightsync.capture.base import SRGB_TO_LINEAR, Frame, bgra_to_linear
+from lightsync.color import linear_to_srgb, srgb_to_linear
+from lightsync.config import AppConfig, LightConfig, RoomConfig, SyncSettings
+from lightsync.wow import PROBE_SIZE, WowSignal, decode_signal, hide_strip, render_strip
 
 
 def corner(strip: np.ndarray, background: float | np.ndarray = 0.05, size=PROBE_SIZE, y: int = 0) -> np.ndarray:
@@ -442,7 +442,7 @@ class FakeGameBackend:
 
 @pytest.fixture
 def game_engine(monkeypatch):
-    import espsync.engine as engine_mod
+    import lightsync.engine as engine_mod
 
     backend = FakeGameBackend()
     monkeypatch.setattr(engine_mod, "create_backend", lambda settings: backend)
@@ -559,7 +559,7 @@ def test_settings_round_trip():
 
 
 def test_settings_panel_game_effects(app):
-    from espsync.gui.settings_panel import SettingsPanel
+    from lightsync.gui.settings_panel import SettingsPanel
 
     cfg = AppConfig()
     panel = SettingsPanel(cfg)
@@ -579,7 +579,7 @@ def test_settings_panel_game_effects(app):
 
 
 def test_process_watcher_polls_in_the_background():
-    from espsync.procwatch import ProcessWatcher
+    from lightsync.procwatch import ProcessWatcher
 
     names = [{"explorer.exe"}, {"explorer.exe", "wow.exe"}]
     calls = threading.Semaphore(0)
@@ -599,7 +599,7 @@ def test_process_watcher_polls_in_the_background():
 
 
 def test_process_watcher_survives_listing_errors():
-    from espsync.procwatch import ProcessWatcher
+    from lightsync.procwatch import ProcessWatcher
 
     def broken():
         raise OSError("nope")
@@ -611,7 +611,7 @@ def test_process_names_lists_this_process():
     import os
     import sys
 
-    from espsync.procwatch import process_names
+    from lightsync.procwatch import process_names
 
     names = process_names()
     if sys.platform == "win32":
@@ -628,7 +628,7 @@ def test_process_listing_declares_its_ctypes_types_once():
 
     if sys.platform != "win32":
         pytest.skip("Toolhelp32 is Windows-only")
-    from espsync import procwatch
+    from lightsync import procwatch
 
     procwatch.process_names()
     api = procwatch._toolhelp_api()

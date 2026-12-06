@@ -8,9 +8,9 @@ pytest.importorskip("PySide6")
 from PySide6.QtGui import QIcon  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-import espsync.gui.main_window as mw  # noqa: E402
-from espsync.config import AppConfig  # noqa: E402
-from espsync.engine import EngineStats  # noqa: E402
+import lightsync.gui.main_window as mw  # noqa: E402
+from lightsync.config import AppConfig  # noqa: E402
+from lightsync.engine import EngineStats  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -52,7 +52,7 @@ class StubEngine:
 
 @pytest.fixture
 def window(app, monkeypatch, tmp_path):
-    monkeypatch.setenv("ESPSYNC_CONFIG", str(tmp_path / "config.json"))  # never touch the real config
+    monkeypatch.setenv("LIGHTSYNC_CONFIG", str(tmp_path / "config.json"))  # never touch the real config
     monkeypatch.setattr(mw, "SyncEngine", StubEngine)
     cfg = AppConfig()
     cfg.sync.brightness = 0.8
@@ -79,7 +79,7 @@ def test_settings_brightness_moves_toolbar_slider(window):
 
 
 def test_scene_button_stops_sync_without_restoring_then_sets_the_lights(window, monkeypatch):
-    from espsync.scenes import SCENES, SceneResult
+    from lightsync.scenes import SCENES, SceneResult
 
     assert list(window.scene_buttons) == [s.id for s in SCENES]
     jobs = []

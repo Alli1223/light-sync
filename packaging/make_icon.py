@@ -15,7 +15,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QBuffer, QIODevice  # noqa: E402
 from PySide6.QtGui import QGuiApplication  # noqa: E402
 
-from espsync.gui.app import ICON_SIZES, render_icon  # noqa: E402
+from lightsync.gui.app import ICON_SIZES, render_icon  # noqa: E402
 
 
 def png_bytes(size: int) -> bytes:
@@ -39,6 +39,6 @@ def write_ico(path: Path) -> None:
 
 if __name__ == "__main__":
     app = QGuiApplication(sys.argv[:1])
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name("espsync.ico")
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name("lightsync.ico")
     write_ico(out)
     print(f"wrote {out} ({out.stat().st_size} bytes)")

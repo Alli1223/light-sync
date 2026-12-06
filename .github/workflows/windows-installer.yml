@@ -1,8 +1,11 @@
 name: windows-installer
 
-# Builds EspSync-Setup-<version>.exe.
+# Builds LightSync-Setup-<version>.exe.
 # * every push to main / manual run: downloadable from the run's artifacts
-# * pushing a tag like v0.2.0: also published as a GitHub Release
+# * pushing a tag like v0.2.0: also published as a GitHub Release, together with
+#   the same file as EspSync-Setup-<version>.exe. Copies installed before the
+#   rename (EspSync 0.6 and older) only look for that name when they update
+#   themselves, so keep it while such installs may still be around.
 on:
   push:
     branches: [main]
@@ -31,11 +34,11 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          $base = (Select-String -Path espsync/__init__.py -Pattern '__version__ = "(.+)"').Matches[0].Groups[1].Value
+          $base = (Select-String -Path lightsync/__init__.py -Pattern '__version__ = "(.+)"').Matches[0].Groups[1].Value
           if ("${{ github.ref_type }}" -eq "tag") {
             $v = "${{ github.ref_name }}".TrimStart("v")
             if (-not $v.StartsWith($base)) {
-              Write-Host "::warning::Tag $v doesn't match __version__ $base in espsync/__init__.py (the installer uses the tag)"
+              Write-Host "::warning::Tag $v doesn't match __version__ $base in lightsync/__init__.py (the installer uses the tag)"
             }
           } else {
             $v = "$base.${{ github.run_number }}"
@@ -53,22 +56,22 @@ jobs:
 
       - name: Build the app (PyInstaller)
         env:
-          ESPSYNC_VERSION: ${{ steps.version.outputs.numeric }}
-        run: pyinstaller packaging/espsync.spec --noconfirm --clean
+          LIGHTSYNC_VERSION: ${{ steps.version.outputs.numeric }}
+        run: pyinstaller packaging/lightsync.spec --noconfirm --clean
 
       - name: Smoke test the bundle
         shell: pwsh
         run: |
-          .\dist\EspSync\espsync-cli.exe --help
+          .\dist\LightSync\light-sync-cli.exe --help
           if ($LASTEXITCODE -ne 0) { exit 1 }
           # Hue modules (REST client, DTLS on cryptography's AES-GCM) load in the
           # bundle: with no bridge paired hue-test exits 2 after importing them.
-          .\dist\EspSync\espsync-cli.exe --config "$env:RUNNER_TEMP\smoke.json" hue-test
+          .\dist\LightSync\light-sync-cli.exe --config "$env:RUNNER_TEMP\smoke.json" hue-test
           if ($LASTEXITCODE -ne 2) { throw "hue-test smoke check failed ($LASTEXITCODE)" }
-          .\dist\EspSync\espsync-cli.exe --config "$env:RUNNER_TEMP\smoke.json" add-light --name Test --transport virtual
-          .\dist\EspSync\espsync-cli.exe --config "$env:RUNNER_TEMP\smoke.json" show
+          .\dist\LightSync\light-sync-cli.exe --config "$env:RUNNER_TEMP\smoke.json" add-light --name Test --transport virtual
+          .\dist\LightSync\light-sync-cli.exe --config "$env:RUNNER_TEMP\smoke.json" show
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          if (-not (Test-Path .\dist\EspSync\EspSync.exe)) { throw "EspSync.exe missing" }
+          if (-not (Test-Path .\dist\LightSync\light-sync.exe)) { throw "light-sync.exe missing" }
 
       - name: Install Inno Setup
         shell: pwsh
@@ -84,17 +87,26 @@ jobs:
             "/DMyNumericVersion=${{ steps.version.outputs.numeric }}" `
             packaging\installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Get-ChildItem dist\EspSync-Setup-*.exe | Format-Table Name, Length
+          Get-ChildItem dist\LightSync-Setup-*.exe | Format-Table Name, Length
 
       - uses: actions/upload-artifact@v4
         with:
-          name: EspSync-Setup-${{ steps.version.outputs.version }}
-          path: dist/EspSync-Setup-*.exe
+          name: LightSync-Setup-${{ steps.version.outputs.version }}
+          path: dist/LightSync-Setup-*.exe
           if-no-files-found: error
+
+      - name: Copy the installer under its old name
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          Copy-Item "dist\LightSync-Setup-${{ steps.version.outputs.version }}.exe" `
+            "dist\EspSync-Setup-${{ steps.version.outputs.version }}.exe"
 
       - name: Publish GitHub release
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/EspSync-Setup-*.exe
+          files: |
+            dist/LightSync-Setup-*.exe
+            dist/EspSync-Setup-*.exe
           generate_release_notes: true

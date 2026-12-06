@@ -3,9 +3,9 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "espsync"
+name = "light-sync"
 version = "0.6.0"
-description = "Low-latency screen-to-light sync (ambilight) for ESPHome lights, with spatial room layout and HDR support."
+description = "Low-latency screen-to-light sync (ambilight) for ESPHome and Philips Hue lights, with spatial room layout and HDR support."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -26,13 +26,13 @@ gui = ["PySide6>=6.6"]
 dev = ["pytest>=8", "PySide6>=6.6", "python-mbedtls>=2.9; python_version < '3.13'"]
 
 [project.scripts]
-espsync-cli = "espsync.cli:main"
+light-sync-cli = "lightsync.cli:main"
 
 [project.gui-scripts]
-espsync = "espsync.gui.app:main"
+light-sync = "lightsync.gui.app:main"
 
 [tool.setuptools.packages.find]
-include = ["espsync*"]
+include = ["lightsync*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 from aioesphomeapi import LightInfo, LightState
 
-from espsync.config import DeviceConfig, LightConfig, SyncSettings
-from espsync.lights.esphome import ApiLightOutput, EspHomeDevice
+from lightsync.config import DeviceConfig, LightConfig, SyncSettings
+from lightsync.lights.esphome import ApiLightOutput, EspHomeDevice
 
 
 class FakeClient:

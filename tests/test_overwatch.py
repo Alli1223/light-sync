@@ -3,10 +3,10 @@ import time
 import numpy as np
 import pytest
 
-from espsync import overwatch as ow
-from espsync import overwatch_effects as fx
-from espsync.capture.base import Frame, clip_rect
-from espsync.config import AppConfig, LightConfig, SyncSettings
+from lightsync import overwatch as ow
+from lightsync import overwatch_effects as fx
+from lightsync.capture.base import Frame, clip_rect
+from lightsync.config import AppConfig, LightConfig, SyncSettings
 
 SIZES = [(1920, 1080), (2560, 1440), (3440, 1440), (3840, 2160), (2560, 1080), (1280, 720)]
 
@@ -345,7 +345,7 @@ class FakeOverwatchBackend:
 
 @pytest.fixture
 def ow_engine(monkeypatch):
-    import espsync.engine as engine_mod
+    import lightsync.engine as engine_mod
 
     backend = FakeOverwatchBackend()
     monkeypatch.setattr(engine_mod, "create_backend", lambda settings: backend)
@@ -433,7 +433,7 @@ def test_settings_round_trip_and_panel(app):
     assert back.sync.ow_effects is False and back.sync.ow_low_health == 0.2
     assert AppConfig.from_dict({}).sync.ow_effects is True
 
-    from espsync.gui.settings_panel import SettingsPanel
+    from lightsync.gui.settings_panel import SettingsPanel
 
     cfg = AppConfig()
     panel = SettingsPanel(cfg)

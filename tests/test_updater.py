@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from espsync import updater
+from lightsync import updater
 
 
 @pytest.fixture
@@ -39,13 +39,13 @@ def release(base, payload=b"installer", tag="v9.1.0", digest=None, **extra):
     digest = digest if digest is not None else "sha256:" + hashlib.sha256(payload).hexdigest()
     data = {
         "tag_name": tag,
-        "html_url": "https://github.com/Alli1223/EspSync/releases/tag/" + tag,
+        "html_url": "https://github.com/Alli1223/light-sync/releases/tag/" + tag,
         "body": "notes",
         "draft": False,
         "prerelease": False,
         "assets": [
             {"name": "source.zip", "browser_download_url": base + "/src", "size": 1},
-            {"name": f"EspSync-Setup-{tag[1:]}.exe", "browser_download_url": base + "/setup.exe",
+            {"name": f"LightSync-Setup-{tag[1:]}.exe", "browser_download_url": base + "/setup.exe",
              "size": len(payload), "digest": digest},
         ],
     }
@@ -70,7 +70,7 @@ def test_is_newer(candidate, current, newer):
 
 def test_parse_release_picks_installer_and_digest():
     info = updater.parse_release(json.loads(release("http://x")))
-    assert info.version == "9.1.0" and info.asset_name == "EspSync-Setup-9.1.0.exe"
+    assert info.version == "9.1.0" and info.asset_name == "LightSync-Setup-9.1.0.exe"
     assert info.sha256 == hashlib.sha256(b"installer").hexdigest()
     assert updater.parse_release(json.loads(release("http://x", prerelease=True))) is None
     assert updater.parse_release(json.loads(release("http://x", draft=True))) is None
@@ -105,7 +105,7 @@ def test_download_rejects_corrupt_file(server, tmp_path):
 
 def test_download_refuses_untrusted_hosts(monkeypatch, tmp_path):
     monkeypatch.delenv(updater.URL_OVERRIDE_ENV, raising=False)
-    info = updater.UpdateInfo("9.0.0", "v9.0.0", "", "", "EspSync-Setup-9.0.0.exe", "https://evil.example/x.exe", 1)
+    info = updater.UpdateInfo("9.0.0", "v9.0.0", "", "", "LightSync-Setup-9.0.0.exe", "https://evil.example/x.exe", 1)
     with pytest.raises(updater.UpdateError, match="refusing"):
         updater.download(info, tmp_path)
     info.asset_url = "http://github.com/x.exe"
@@ -118,10 +118,10 @@ def test_installer_args_and_scope(monkeypatch, tmp_path):
     assert "/SILENT" in args and "/CURRENTUSER" in args and "/relaunch=1" in args
     assert "/ALLUSERS" in updater.installer_args(Path("s.exe"), "allusers", relaunch=False)
     pf = tmp_path / "Program Files"
-    (pf / "EspSync").mkdir(parents=True)
+    (pf / "LightSync").mkdir(parents=True)
     monkeypatch.setenv("ProgramFiles", str(pf))
-    assert updater.install_scope(pf / "EspSync" / "EspSync.exe") == "allusers"
-    assert updater.install_scope(tmp_path / "Local" / "EspSync.exe") == "currentuser"
+    assert updater.install_scope(pf / "LightSync" / "light-sync.exe") == "allusers"
+    assert updater.install_scope(tmp_path / "Local" / "light-sync.exe") == "currentuser"
 
 
 def test_source_runs_are_not_installed_builds():

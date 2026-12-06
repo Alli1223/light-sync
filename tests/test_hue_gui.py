@@ -9,10 +9,10 @@ from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-import espsync.gui.hue_page as hue_page  # noqa: E402
-from espsync.config import AppConfig, HueBridgeConfig, LightConfig  # noqa: E402
-from espsync.gui.light_panel import LightPanel  # noqa: E402
-from espsync.hue import HueArea, HueChannel  # noqa: E402
+import lightsync.gui.hue_page as hue_page  # noqa: E402
+from lightsync.config import AppConfig, HueBridgeConfig, LightConfig  # noqa: E402
+from lightsync.gui.light_panel import LightPanel  # noqa: E402
+from lightsync.hue import HueArea, HueChannel  # noqa: E402
 
 AREA_ID = "1a8d99cc-967b-44f2-9202-43f976c0fa6b"
 
@@ -109,7 +109,7 @@ def test_hue_page_choose_area_and_import(app, monkeypatch):
 
 
 def test_devices_dialog_has_hue_tab(app, monkeypatch):
-    from espsync.gui import devices_dialog
+    from lightsync.gui import devices_dialog
 
     async def no_devices(timeout):
         return []

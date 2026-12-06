@@ -30,4 +30,4 @@ jobs:
         run: python -m pytest -q
       - name: X11 capture smoke test (Linux)
         if: runner.os == 'Linux'
-        run: xvfb-run -a python -m espsync bench --backend mss --seconds 1 --regions 50
+        run: xvfb-run -a python -m lightsync bench --backend mss --seconds 1 --regions 50

@@ -3,9 +3,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from espsync import scenes
-from espsync.config import AppConfig, DeviceConfig, HueBridgeConfig, LightConfig
-from espsync.hue import HueArea, HueChannel, HueError
+from lightsync import scenes
+from lightsync.config import AppConfig, DeviceConfig, HueBridgeConfig, LightConfig
+from lightsync.hue import HueArea, HueChannel, HueError
 
 WARM = scenes.scene_by_id("warm")
 RELAX = scenes.scene_by_id("relax")
@@ -131,7 +131,7 @@ def test_apply_scene_sends_one_command_per_light(monkeypatch):
                 raise HueError("colour temperature not supported")
             self.puts.append((light_id, body))
 
-    import espsync.hue as hue_mod
+    import lightsync.hue as hue_mod
 
     monkeypatch.setattr(scenes, "_apply_esphome", fake_esphome)
     monkeypatch.setattr(hue_mod, "HueApi", FakeApi)
@@ -162,7 +162,7 @@ def test_apply_scene_reports_unreachable_devices(monkeypatch):
 
 
 def test_cli_lists_scenes(capsys):
-    from espsync.cli import main
+    from lightsync.cli import main
 
     assert main(["scene"]) == 0
     out = capsys.readouterr().out

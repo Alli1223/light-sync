@@ -5,10 +5,10 @@ import struct
 import numpy as np
 import pytest
 
-from espsync.config import LightConfig, SyncSettings
-from espsync.lights.base import LightOutput, to_bytes
-from espsync.lights.esphome import pick_rgb_mode, split_brightness
-from espsync.lights.udp import E131Packetizer, UdpOutput, wled_packets
+from lightsync.config import LightConfig, SyncSettings
+from lightsync.lights.base import LightOutput, to_bytes
+from lightsync.lights.esphome import pick_rgb_mode, split_brightness
+from lightsync.lights.udp import E131Packetizer, UdpOutput, wled_packets
 
 
 def test_wled_drgb_small_strip():
@@ -117,7 +117,7 @@ def test_udp_output_sends_wled_datagram():
 
 
 def test_small_changes_are_held_back_then_settle(monkeypatch):
-    import espsync.lights.base as base
+    import lightsync.lights.base as base
 
     monkeypatch.setattr(base, "SETTLE_S", 0.15)
 
@@ -144,8 +144,8 @@ def test_small_changes_are_held_back_then_settle(monkeypatch):
 
 
 def test_total_cap_slows_wifi_lights_only():
-    from espsync.engine import apply_total_cap
-    from espsync.lights.base import VirtualOutput
+    from lightsync.engine import apply_total_cap
+    from lightsync.lights.base import VirtualOutput
 
     s = SyncSettings()
     strips = [UdpOutput(LightConfig(transport="wled"), s, "127.0.0.1") for _ in range(4)]  # 60 Hz each
