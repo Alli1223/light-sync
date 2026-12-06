@@ -5,9 +5,9 @@ import time
 
 import pytest
 
-from espsync.capture import available_backends, resolve_backend
-from espsync.capture.base import CaptureError
-from espsync.config import AppConfig
+from lightsync.capture import available_backends, resolve_backend
+from lightsync.capture.base import CaptureError
+from lightsync.config import AppConfig
 
 
 @pytest.mark.parametrize(
@@ -49,7 +49,7 @@ def _wait_for(cond, timeout=2.0):
 
 
 def test_engine_does_not_retry_refused_capture_until_settings_change(monkeypatch):
-    import espsync.engine as engine_mod
+    import lightsync.engine as engine_mod
 
     calls = []
 
@@ -73,7 +73,7 @@ def test_engine_does_not_retry_refused_capture_until_settings_change(monkeypatch
 
 
 def test_engine_stale_capture_thread_exits_after_restart(monkeypatch):
-    import espsync.engine as engine_mod
+    import lightsync.engine as engine_mod
 
     gate = threading.Event()
     calls = []
@@ -104,7 +104,7 @@ def test_engine_stale_capture_thread_exits_after_restart(monkeypatch):
 
 
 def test_settings_panel_lists_only_these_backends(app):
-    from espsync.gui.settings_panel import SettingsPanel
+    from lightsync.gui.settings_panel import SettingsPanel
 
     panel = SettingsPanel(AppConfig())
     data = [panel.backend.itemData(i) for i in range(panel.backend.count())]

@@ -7,12 +7,12 @@ pytest.importorskip("PySide6")
 
 from PySide6.QtTest import QTest  # noqa: E402
 
-from espsync.config import AppConfig  # noqa: E402
-from espsync.gui.settings_panel import SettingsPanel  # noqa: E402
-from espsync.gui.updates import UpdateDialog  # noqa: E402
-from espsync.updater import UpdateInfo  # noqa: E402
+from lightsync.config import AppConfig  # noqa: E402
+from lightsync.gui.settings_panel import SettingsPanel  # noqa: E402
+from lightsync.gui.updates import UpdateDialog  # noqa: E402
+from lightsync.updater import UpdateInfo  # noqa: E402
 
-INFO = UpdateInfo("9.0.0", "v9.0.0", "**New** stuff", "https://example.invalid", "EspSync-Setup-9.0.0.exe",
+INFO = UpdateInfo("9.0.0", "v9.0.0", "**New** stuff", "https://example.invalid", "LightSync-Setup-9.0.0.exe",
                   "https://github.com/x", 10, "ab" * 32)
 
 

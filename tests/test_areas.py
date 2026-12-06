@@ -4,8 +4,8 @@ import os
 
 import pytest
 
-from espsync.config import AppConfig, AreaConfig, LightConfig, load_config, save_config
-from espsync.scenes import scene_targets
+from lightsync.config import AppConfig, AreaConfig, LightConfig, load_config, save_config
+from lightsync.scenes import scene_targets
 
 
 def _config() -> tuple[AppConfig, list[LightConfig]]:
@@ -65,7 +65,7 @@ def test_scenes_reach_only_the_area():
 
 
 def test_engine_plans_only_the_area():
-    from espsync.engine import SyncEngine
+    from lightsync.engine import SyncEngine
 
     cfg, lights = _config()
     engine = SyncEngine(cfg)
@@ -86,10 +86,10 @@ def window(app, monkeypatch, tmp_path):
     pytest.importorskip("PySide6")
     from PySide6.QtGui import QIcon
 
-    import espsync.gui.main_window as mw
+    import lightsync.gui.main_window as mw
     from test_main_window import StubEngine
 
-    monkeypatch.setenv("ESPSYNC_CONFIG", str(tmp_path / "config.json"))
+    monkeypatch.setenv("LIGHTSYNC_CONFIG", str(tmp_path / "config.json"))
     monkeypatch.setattr(mw, "SyncEngine", StubEngine)
     cfg, _ = _config()
     cfg.devices.clear()
@@ -147,7 +147,7 @@ def test_light_panel_switch_moves_the_light_in_and_out_of_the_area(window):
 def test_areas_dialog_adds_fills_renames_and_removes(window):
     from PySide6.QtCore import Qt
 
-    from espsync.gui.areas_dialog import AreasDialog
+    from lightsync.gui.areas_dialog import AreasDialog
 
     dlg = AreasDialog(window.config, window)
     dlg.changed.connect(window._on_areas_edited)

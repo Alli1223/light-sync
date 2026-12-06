@@ -10,7 +10,7 @@ import socket
 
 import pytest
 
-from espsync.lights.dtls import (
+from lightsync.lights.dtls import (
     ALERT,
     APPLICATION_DATA,
     HANDSHAKE,
@@ -25,7 +25,7 @@ from espsync.lights.dtls import (
 )
 
 PSK = bytes.fromhex("0123456789abcdef0123456789abcdef")
-IDENTITY = "espsync-test-identity"
+IDENTITY = "lightsync-test-identity"
 
 
 def test_prf_matches_published_tls12_sha256_vector():
@@ -48,7 +48,7 @@ def test_psk_premaster_layout():
 def test_gcm_record_round_trip_and_tamper_detection():
     from cryptography.exceptions import InvalidTag
 
-    from espsync.lights.dtls import DTLS_1_2, RECORD_HEADER, Record
+    from lightsync.lights.dtls import DTLS_1_2, RECORD_HEADER, Record
 
     tx = _Cipher(bytes(range(16)), b"\x01\x02\x03\x04")
     body = tx.seal(APPLICATION_DATA, 1, 7, b"hello")

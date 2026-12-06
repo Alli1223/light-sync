@@ -8,11 +8,11 @@ pytest.importorskip("PySide6")
 from PySide6.QtCore import QPoint, QPointF, Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 
-from espsync.config import AppConfig, LightConfig  # noqa: E402
-from espsync.gui.light_panel import LightPanel  # noqa: E402
-from espsync.gui.room_view import LampItem, RoomView, StripItem  # noqa: E402
-from espsync.gui.screen_view import ScreenView  # noqa: E402
-from espsync.mapping import light_regions  # noqa: E402
+from lightsync.config import AppConfig, LightConfig  # noqa: E402
+from lightsync.gui.light_panel import LightPanel  # noqa: E402
+from lightsync.gui.room_view import LampItem, RoomView, StripItem  # noqa: E402
+from lightsync.gui.screen_view import ScreenView  # noqa: E402
+from lightsync.mapping import light_regions  # noqa: E402
 
 
 def test_room_drag_updates_config_and_clamps(app):
@@ -70,8 +70,8 @@ def test_light_panel_switching_to_strip_picks_udp(app):
 
 
 def test_cli_edits_config(tmp_path):
-    from espsync.cli import main
-    from espsync.config import load_config
+    from lightsync.cli import main
+    from lightsync.config import load_config
 
     path = tmp_path / "c.json"
     assert main(["--config", str(path), "add-device", "--host", "lamp.local", "--name", "Lamp", "--key", "k"]) == 0

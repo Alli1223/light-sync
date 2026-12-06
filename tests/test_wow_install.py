@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from espsync import wow_install as wi
-from espsync.wow_install import (
+from lightsync import wow_install as wi
+from lightsync.wow_install import (
     UNINSTALL_KEYS,
     AddonInstallError,
     AddonStatus,
@@ -45,7 +45,7 @@ def no_real_wow(monkeypatch):
     monkeypatch.setattr(wi, "DEFAULT_ROOTS", ())
 
 
-def make_toc(folder: Path, version: str | None = "1.0.0", title: str = "EspSync") -> Path:
+def make_toc(folder: Path, version: str | None = "1.0.0", title: str = "LightSync") -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     lines = ["## Interface: 120105", f"## Title: {title}"]
     if version is not None:
@@ -57,9 +57,9 @@ def make_toc(folder: Path, version: str | None = "1.0.0", title: str = "EspSync"
 
 @pytest.fixture
 def source(tmp_path):
-    src = tmp_path / "bundle" / "EspSync"
+    src = tmp_path / "bundle" / "LightSync"
     make_toc(src, "1.2.0")
-    (src / "EspSync.lua").write_text("-- new addon\n", encoding="utf-8")
+    (src / "LightSync.lua").write_text("-- new addon\n", encoding="utf-8")
     return src
 
 
@@ -108,7 +108,7 @@ def test_flavours_known_ones_in_order_then_others_with_a_game_exe(game):
     assert [(f.folder.name, f.label) for f in found] == [
         ("_retail_", "Retail"), ("_forever_", "Forever"), ("_classic_era_", "Classic Era"), ("_xptr_", "Xptr"),
     ]
-    assert found[1].addon_dir == game / "_forever_" / "Interface" / "AddOns" / "EspSync"
+    assert found[1].addon_dir == game / "_forever_" / "Interface" / "AddOns" / "LightSync"
     assert find_flavours([game / "missing"]) == []
 
 
@@ -136,38 +136,38 @@ def test_a_picked_folder_can_be_the_game_a_version_or_its_addons_folder(tmp_path
 
 def test_addon_source_in_a_source_checkout():
     src = wi.addon_source()
-    assert src == Path(__file__).resolve().parent.parent / "integrations" / "wow" / "EspSync"
-    assert toc_version(src / "EspSync.toc")
+    assert src == Path(__file__).resolve().parent.parent / "integrations" / "wow" / "LightSync"
+    assert toc_version(src / "LightSync.toc")
 
 
 def test_addon_source_in_the_frozen_app(tmp_path, monkeypatch):
     internal = tmp_path / "app" / "_internal"
-    make_toc(internal / "integrations" / "wow" / "EspSync")
+    make_toc(internal / "integrations" / "wow" / "LightSync")
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "_MEIPASS", str(internal), raising=False)
-    monkeypatch.setattr(sys, "executable", str(tmp_path / "app" / "EspSync.exe"))
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "app" / "light-sync.exe"))
     monkeypatch.setattr(wi, "_SOURCE_ROOT", tmp_path / "no-checkout")
-    assert wi.addon_source() == internal / "integrations" / "wow" / "EspSync"
+    assert wi.addon_source() == internal / "integrations" / "wow" / "LightSync"
 
 
 def test_addon_source_falls_back_to_the_copy_next_to_the_exe(tmp_path, monkeypatch):
-    make_toc(tmp_path / "app" / "WoW addon" / "EspSync")
+    make_toc(tmp_path / "app" / "WoW addon" / "LightSync")
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path / "app" / "_internal"), raising=False)
-    monkeypatch.setattr(sys, "executable", str(tmp_path / "app" / "EspSync.exe"))
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "app" / "light-sync.exe"))
     monkeypatch.setattr(wi, "_SOURCE_ROOT", tmp_path / "no-checkout")
-    assert wi.addon_source() == tmp_path / "app" / "WoW addon" / "EspSync"
-    (tmp_path / "app" / "WoW addon" / "EspSync" / "EspSync.toc").unlink()
+    assert wi.addon_source() == tmp_path / "app" / "WoW addon" / "LightSync"
+    (tmp_path / "app" / "WoW addon" / "LightSync" / "LightSync.toc").unlink()
     assert wi.addon_source() is None
 
 
 def test_toc_version(tmp_path):
-    toc = tmp_path / "EspSync.toc"
-    toc.write_bytes(b"\xef\xbb\xbf## Interface: 120105\r\n## Title: EspSync\r\n##Version :  1.4.2 \r\nEspSync.lua\r\n")
+    toc = tmp_path / "LightSync.toc"
+    toc.write_bytes(b"\xef\xbb\xbf## Interface: 120105\r\n## Title: LightSync\r\n##Version :  1.4.2 \r\nLightSync.lua\r\n")
     assert toc_version(toc) == "1.4.2"
-    toc.write_text("## Title: EspSync\n## Version:\n", encoding="utf-8")
+    toc.write_text("## Title: LightSync\n## Version:\n", encoding="utf-8")
     assert toc_version(toc) is None
-    toc.write_text("## Title: EspSync\n", encoding="utf-8")
+    toc.write_text("## Title: LightSync\n", encoding="utf-8")
     assert toc_version(toc) is None
     assert toc_version(tmp_path / "missing.toc") is None
 
@@ -197,11 +197,36 @@ def test_compare_versions(a, b, expected):
         (AddonStatus("1.3", "1.2.0", present=True), "newer", "version 1.3 installed, newer than this app's 1.2.0"),
         (AddonStatus(None, "1.2.0", present=True), "unknown", "installed, version unknown"),
         (AddonStatus("1.0.0", None, present=True), "unknown", "version 1.0.0 installed"),
+        (
+            AddonStatus(None, "1.2.0", present=False, legacy=True, legacy_version="1.0.0"),
+            "renamed",
+            "the old EspSync addon 1.0.0 installed; Install replaces it with LightSync",
+        ),
+        (
+            AddonStatus("1.2.0", "1.2.0", present=True, legacy=True),
+            "current",
+            "version 1.2.0 installed, up to date; the old EspSync addon is there too (Install removes it)",
+        ),
     ],
 )
 def test_addon_status(status, state, text):
     assert status.state == state
     assert status.describe() == text
+
+
+@pytest.mark.parametrize(
+    ("status", "wanted"),
+    [
+        (AddonStatus(None, "1.2.0", present=False), False),
+        (AddonStatus("1.0.0", "1.2.0", present=True), True),
+        (AddonStatus("1.2.0", "1.2.0", present=True), False),
+        (AddonStatus(None, "1.2.0", present=True), True),
+        (AddonStatus(None, "1.2.0", present=False, legacy=True), True),
+        (AddonStatus("1.2.0", "1.2.0", present=True, legacy=True), True),
+    ],
+)
+def test_addon_status_wants_install(status, wanted):
+    assert status.wants_install is wanted
 
 
 # ----------------------------------------------------------------- install
@@ -213,16 +238,16 @@ def test_install_creates_addons_and_leaves_other_addons_alone(game, source):
     # Another flavour already has addons, including one whose name starts like ours.
     retail = WowFlavour(game / "_retail_", "Retail")
     weak = make_toc(retail.addons_dir / "WeakAuras", "5.0")
-    near = make_toc(retail.addons_dir / "EspSyncExtras", "0.1")
+    near = make_toc(retail.addons_dir / "LightSyncExtras", "0.1")
     before = {p: p.read_bytes() for p in (weak, near)}
 
     dest = install_addon(flavour, source)
-    assert dest == game / "_forever_" / "Interface" / "AddOns" / "EspSync"
-    assert sorted(p.name for p in dest.iterdir()) == ["EspSync.lua", "EspSync.toc"]
+    assert dest == game / "_forever_" / "Interface" / "AddOns" / "LightSync"
+    assert sorted(p.name for p in dest.iterdir()) == ["LightSync.lua", "LightSync.toc"]
     assert wi.addon_status(flavour, source).state == "current"
 
     install_addon(retail, source)
-    assert sorted(p.name for p in retail.addons_dir.iterdir()) == ["EspSync", "EspSyncExtras", "WeakAuras"]
+    assert sorted(p.name for p in retail.addons_dir.iterdir()) == ["LightSync", "LightSyncExtras", "WeakAuras"]
     assert {p: p.read_bytes() for p in (weak, near)} == before
 
 
@@ -230,23 +255,23 @@ def test_install_replaces_an_older_copy_of_our_addon(game, source):
     flavour = WowFlavour(game / "_retail_", "Retail")
     old = flavour.addon_dir
     make_toc(old, "0.9.0")
-    (old / "EspSync.lua").write_text("-- old addon\n", encoding="utf-8")
+    (old / "LightSync.lua").write_text("-- old addon\n", encoding="utf-8")
     (old / "Old.lua").write_text("-- dropped in 1.2\n", encoding="utf-8")
     (old / "media").mkdir()
     (old / "media" / "x.tga").write_bytes(b"x")
     assert wi.addon_status(flavour, source).describe() == "version 0.9.0 installed, older than 1.2.0"
 
     install_addon(flavour, source)
-    assert sorted(p.name for p in old.iterdir()) == ["EspSync.lua", "EspSync.toc"]
-    assert (old / "EspSync.lua").read_text(encoding="utf-8") == "-- new addon\n"
+    assert sorted(p.name for p in old.iterdir()) == ["LightSync.lua", "LightSync.toc"]
+    assert (old / "LightSync.lua").read_text(encoding="utf-8") == "-- new addon\n"
     assert wi.addon_status(flavour, source).state == "current"
 
 
-def test_install_into_an_empty_espsync_folder(game, source):
+def test_install_into_an_empty_lightsync_folder(game, source):
     flavour = WowFlavour(game / "_retail_", "Retail")
     flavour.addon_dir.mkdir(parents=True)
     install_addon(flavour, source)
-    assert (flavour.addon_dir / "EspSync.toc").is_file()
+    assert (flavour.addon_dir / "LightSync.toc").is_file()
 
 
 def test_install_refuses_a_folder_that_is_not_our_addon(game, source):
@@ -254,14 +279,14 @@ def test_install_refuses_a_folder_that_is_not_our_addon(game, source):
     flavour.addon_dir.mkdir(parents=True)
     keep = flavour.addon_dir / "Something.lua"
     keep.write_text("-- someone else's\n", encoding="utf-8")
-    with pytest.raises(AddonInstallError, match="doesn't hold the EspSync addon"):
+    with pytest.raises(AddonInstallError, match="doesn't hold the LightSync addon"):
         install_addon(flavour, source)
     assert keep.read_text(encoding="utf-8") == "-- someone else's\n"
-    assert not (flavour.addon_dir / "EspSync.toc").exists()
+    assert not (flavour.addon_dir / "LightSync.toc").exists()
 
 
 def test_install_refuses_a_linked_addon_folder(tmp_path, game, source):
-    checkout = tmp_path / "checkout" / "EspSync"
+    checkout = tmp_path / "checkout" / "LightSync"
     make_toc(checkout, "1.1.0-dev")
     flavour = WowFlavour(game / "_retail_", "Retail")
     flavour.addons_dir.mkdir(parents=True)
@@ -276,7 +301,83 @@ def test_install_refuses_a_linked_addon_folder(tmp_path, game, source):
         pytest.skip(f"can't create a link here: {exc}")
     with pytest.raises(AddonInstallError, match="is a link"):
         install_addon(flavour, source)
-    assert toc_version(checkout / "EspSync.toc") == "1.1.0-dev"
+    assert toc_version(checkout / "LightSync.toc") == "1.1.0-dev"
+
+
+# ------------------------------------------- the addon's old name (EspSync)
+
+
+def make_legacy_addon(flavour: WowFlavour, version: str = "1.0.0") -> Path:
+    """The addon as installed before the rename: Interface/AddOns/EspSync."""
+    folder = flavour.legacy_addon_dir
+    make_toc(folder, version, title="EspSync")
+    (folder / "EspSync.lua").write_text("-- old name\n", encoding="utf-8")
+    return folder
+
+
+def test_status_sees_the_old_espsync_copy(game, source):
+    flavour = WowFlavour(game / "_forever_", "Forever")
+    make_legacy_addon(flavour, "1.0.0")
+    status = wi.addon_status(flavour, source)
+    assert (status.present, status.legacy, status.legacy_version) == (False, True, "1.0.0")
+    assert status.state == "renamed" and status.wants_install
+
+
+def test_install_replaces_the_old_espsync_copy(game, source):
+    flavour = WowFlavour(game / "_forever_", "Forever")
+    old = make_legacy_addon(flavour)
+    other = make_toc(flavour.addons_dir / "WeakAuras", "5.0")
+
+    assert install_addon(flavour, source) == flavour.addon_dir
+    assert toc_version(flavour.addon_dir / "LightSync.toc") == "1.2.0"
+    assert not old.exists()
+    assert other.is_file()
+    status = wi.addon_status(flavour, source)
+    assert (status.state, status.legacy) == ("current", False)
+
+
+def test_install_leaves_an_espsync_folder_that_is_not_our_addon(game, source):
+    flavour = WowFlavour(game / "_retail_", "Retail")
+    folder = flavour.legacy_addon_dir
+    folder.mkdir(parents=True)
+    (folder / "Notes.txt").write_text("someone else's\n", encoding="utf-8")
+    install_addon(flavour, source)
+    assert (folder / "Notes.txt").is_file()
+    assert not wi.addon_status(flavour, source).legacy
+
+
+def test_install_leaves_a_linked_espsync_folder(tmp_path, game, source):
+    checkout = tmp_path / "checkout" / "EspSync"
+    make_toc(checkout, "1.0.0", title="EspSync")
+    flavour = WowFlavour(game / "_retail_", "Retail")
+    flavour.addons_dir.mkdir(parents=True)
+    try:
+        if sys.platform == "win32":
+            import _winapi
+
+            _winapi.CreateJunction(str(checkout), str(flavour.legacy_addon_dir))
+        else:
+            os.symlink(checkout, flavour.legacy_addon_dir, target_is_directory=True)
+    except OSError as exc:
+        pytest.skip(f"can't create a link here: {exc}")
+    install_addon(flavour, source)
+    assert (flavour.addon_dir / "LightSync.toc").is_file()
+    assert (checkout / "EspSync.toc").is_file()  # the developer's checkout is untouched
+    assert wi.addon_status(flavour, source).legacy
+
+
+def test_old_copy_that_cannot_be_deleted_is_disabled(game, source, monkeypatch):
+    flavour = WowFlavour(game / "_retail_", "Retail")
+    old = make_legacy_addon(flavour)
+
+    def denied(*_args, **_kwargs):
+        raise PermissionError(13, "Access is denied")
+
+    monkeypatch.setattr(wi.shutil, "rmtree", denied)
+    assert install_addon(flavour, source) == flavour.addon_dir  # the new addon still counts as installed
+    # The .toc went first, so WoW no longer loads what's left of the old folder.
+    assert (old / "EspSync.lua").is_file() and not (old / "EspSync.toc").exists()
+    assert not wi.addon_status(flavour, source).legacy
 
 
 def test_install_errors(tmp_path, game, source):
@@ -304,7 +405,7 @@ def test_install_reports_access_denied(game, source, monkeypatch):
 
 
 def _dialog(flavours, source):
-    from espsync.gui.wow_addon_dialog import WowAddonDialog
+    from lightsync.gui.wow_addon_dialog import WowAddonDialog
 
     return WowAddonDialog(flavours=flavours, source=source)
 
@@ -343,11 +444,39 @@ def test_dialog_ticks_outdated_copies_and_installs(app, game, source):
 
     results = dlg.install()
     assert results == [(forever, forever.addon_dir)]
-    assert toc_version(forever.addon_dir / "EspSync.toc") == "1.2.0"
+    assert toc_version(forever.addon_dir / "LightSync.toc") == "1.2.0"
     assert not era.addon_dir.exists()
     assert "up to date" in _row_text(dlg, "Forever")
-    assert "Installed the EspSync addon 1.2.0 for Forever." in dlg.result.text()
+    assert "Installed the LightSync addon 1.2.0 for Forever." in dlg.result.text()
     assert "/reload" in dlg.result.text()
+    dlg.deleteLater()
+
+
+def test_dialog_ticks_versions_with_the_old_espsync_addon(app, game, source):
+    retail = WowFlavour(game / "_retail_", "Retail")
+    forever = WowFlavour(game / "_forever_", "Forever")
+    era = WowFlavour(game / "_classic_era_", "Classic Era")
+    make_toc(retail.addon_dir, "1.2.0")
+    make_legacy_addon(forever, "1.0.0")
+    dlg = _dialog([retail, forever, era], source)
+    assert dlg.checked() == [forever]
+    assert "the old EspSync addon 1.0.0 installed" in _row_text(dlg, "Forever")
+
+    assert dlg.install() == [(forever, forever.addon_dir)]
+    assert not forever.legacy_addon_dir.exists()
+    assert "up to date" in _row_text(dlg, "Forever")
+    assert "still in" not in dlg.result.text()
+    dlg.deleteLater()
+
+
+def test_dialog_says_when_the_old_addon_is_still_there(app, game, source, monkeypatch):
+    forever = WowFlavour(game / "_forever_", "Forever")
+    make_legacy_addon(forever)
+    monkeypatch.setattr(wi, "remove_legacy_addon", lambda _flavour: False)
+    dlg = _dialog([forever], source)
+    dlg.install()
+    assert f"The old EspSync addon is still in {forever.legacy_addon_dir}" in dlg.result.text()
+    assert "EspSync addon is there too" in _row_text(dlg, "Forever")
     dlg.deleteLater()
 
 
@@ -419,8 +548,8 @@ def test_dialog_detects_wow_by_default(app, game, source, monkeypatch):
 
 
 def test_settings_button_opens_the_dialog(app, monkeypatch):
-    from espsync.config import AppConfig
-    from espsync.gui import settings_panel
+    from lightsync.config import AppConfig
+    from lightsync.gui import settings_panel
 
     opened = []
 
