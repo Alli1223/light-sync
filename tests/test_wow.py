@@ -445,7 +445,7 @@ def game_engine(monkeypatch):
     import lightsync.engine as engine_mod
 
     backend = FakeGameBackend()
-    monkeypatch.setattr(engine_mod, "create_backend", lambda settings: backend)
+    monkeypatch.setattr(engine_mod, "create_backend", lambda settings, abort=None: backend)
 
     class Watcher:
         running = True

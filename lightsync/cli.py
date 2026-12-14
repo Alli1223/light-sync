@@ -40,7 +40,7 @@ from .config import (
 from .mapping import SCREEN_PRESETS
 from .scenes import SCENES
 
-BACKEND_CHOICES = ["auto", "dxgi", "mss"]
+BACKEND_CHOICES = ["auto", "dxgi", "portal", "mss"]
 
 
 def _cfg_path(args: argparse.Namespace) -> Path:
@@ -375,10 +375,22 @@ def _print_stats(engine) -> None:  # noqa: ANN001
     )
 
 
+def _save_portal_token(path: Path, token: str) -> None:
+    """Persist a new Wayland portal restore token (they are single use).
+
+    Reloads the file so command-line overrides (--fps, --monitor) aren't saved.
+    """
+    cfg = load_config(path)
+    cfg.sync.portal_restore_token = token
+    save_config(cfg, path)
+
+
 def cmd_run(args: argparse.Namespace) -> int:
     from .engine import SyncEngine
 
-    cfg = load_config(_cfg_path(args))
+    path = _cfg_path(args)
+    cfg = load_config(path)
+    saved_token = cfg.sync.portal_restore_token
     if args.fps:
         cfg.sync.target_fps = args.fps
     if args.monitor is not None:
@@ -409,6 +421,9 @@ def cmd_run(args: argparse.Namespace) -> int:
         while not stop and (args.duration <= 0 or time.monotonic() - t0 < args.duration):
             time.sleep(1.0)
             _print_stats(engine)
+            if cfg.sync.portal_restore_token != saved_token:
+                saved_token = cfg.sync.portal_restore_token
+                _save_portal_token(path, saved_token)
     finally:
         print("\nStopping...")
         engine.shutdown()
@@ -435,10 +450,14 @@ def cmd_overwatch_hud(args: argparse.Namespace) -> int:
     from . import overwatch
     from .capture import create_backend
 
-    cfg = load_config(_cfg_path(args))
+    path = _cfg_path(args)
+    cfg = load_config(path)
+    token = cfg.sync.portal_restore_token
     if args.monitor is not None:
         cfg.sync.monitor = args.monitor
     backend = create_backend(cfg.sync)
+    if cfg.sync.portal_restore_token != token:
+        _save_portal_token(path, cfg.sync.portal_restore_token)
     reader = overwatch.HudReader()
     size = None
     last = ""
@@ -474,8 +493,12 @@ def cmd_bench(args: argparse.Namespace) -> int:
     from .color import ColorProcessor
     from .config import SyncSettings
 
-    s = SyncSettings(capture_backend=args.backend, monitor=args.monitor or 0)
+    path = _cfg_path(args)
+    token = load_config(path).sync.portal_restore_token
+    s = SyncSettings(capture_backend=args.backend, monitor=args.monitor or 0, portal_restore_token=token)
     backend = create_backend(s)
+    if s.portal_restore_token != token:
+        _save_portal_token(path, s.portal_restore_token)
     proc = ColorProcessor(s)
     regions = np.random.default_rng(0).uniform(0, 1, (args.regions, 4)).astype(np.float32)
     regions[:, 2:] = np.maximum(regions[:, :2] + 0.05, regions[:, 2:])

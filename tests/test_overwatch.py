@@ -348,7 +348,7 @@ def ow_engine(monkeypatch):
     import lightsync.engine as engine_mod
 
     backend = FakeOverwatchBackend()
-    monkeypatch.setattr(engine_mod, "create_backend", lambda settings: backend)
+    monkeypatch.setattr(engine_mod, "create_backend", lambda settings, abort=None: backend)
 
     class Watcher:
         game = "overwatch.exe"  # which game "runs"

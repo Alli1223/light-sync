@@ -60,6 +60,7 @@ class MainWindow(QMainWindow):
         self.resize(1360, 820)
 
         self._stop_restore: bool | None = None  # one-off override for the next engine.stop()
+        self._saved_portal_token = config.sync.portal_restore_token
 
         self._restart_full = False  # the next engine restart also puts back lights that dropped out
 
@@ -584,6 +585,8 @@ class MainWindow(QMainWindow):
             self.engine.mark_dirty()
         elif kind == "output":
             self._schedule_restart()
+        elif kind == "capture":
+            self.engine.restart()
         elif kind == "sync":
             # The Picture tab brightness slider moved: keep the header one in step.
             value = round(self.config.sync.brightness * 100)
@@ -849,6 +852,11 @@ class MainWindow(QMainWindow):
         if st.error:
             parts.append(st.error)
         self.status_label.setText("   ·   ".join(parts))
+        # The Wayland portal issues a new single-use restore token on every
+        # capture start; save it now or the next launch asks for the screen again.
+        if self.config.sync.portal_restore_token != self._saved_portal_token:
+            self._saved_portal_token = self.config.sync.portal_restore_token
+            self.save()
 
     # -------------------------------------------------------------- closing
     def closeEvent(self, event: QCloseEvent) -> None:

@@ -1,11 +1,13 @@
 name: windows-installer
 
-# Builds LightSync-Setup-<version>.exe.
+# Builds release packages for Windows and Linux:
+# * LightSync-Setup-<version>.exe (Windows Inno Setup installer)
+# * LightSync-<version>-linux-x86_64.tar.gz (Linux standalone bundle)
+#
 # * every push to main / manual run: downloadable from the run's artifacts
-# * pushing a tag like v0.2.0: also published as a GitHub Release, together with
-#   the same file as EspSync-Setup-<version>.exe. Copies installed before the
-#   rename (EspSync 0.6 and older) only look for that name when they update
-#   themselves, so keep it while such installs may still be around.
+# * pushing a tag like v0.8.0: also published as a GitHub Release, together with
+#   the Windows installer under its old name EspSync-Setup-<version>.exe (copies
+#   installed before the rename only look for that name when updating themselves).
 on:
   push:
     branches: [main]
@@ -89,12 +91,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-ChildItem dist\LightSync-Setup-*.exe | Format-Table Name, Length
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: LightSync-Setup-${{ steps.version.outputs.version }}
-          path: dist/LightSync-Setup-*.exe
-          if-no-files-found: error
-
       - name: Copy the installer under its old name
         if: github.ref_type == 'tag'
         shell: pwsh
@@ -102,11 +98,100 @@ jobs:
           Copy-Item "dist\LightSync-Setup-${{ steps.version.outputs.version }}.exe" `
             "dist\EspSync-Setup-${{ steps.version.outputs.version }}.exe"
 
-      - name: Publish GitHub release
-        if: github.ref_type == 'tag'
-        uses: softprops/action-gh-release@v2
+      - uses: actions/upload-artifact@v4
         with:
-          files: |
+          name: LightSync-Setup-${{ steps.version.outputs.version }}
+          path: |
             dist/LightSync-Setup-*.exe
             dist/EspSync-Setup-*.exe
+          if-no-files-found: error
+
+  build-linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Work out the version
+        id: version
+        run: |
+          base=$(python -c 'import re; print(re.search(r"__version__ = \"(.+)\"", open("lightsync/__init__.py").read()).group(1))')
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            v="${GITHUB_REF_NAME#v}"
+          else
+            v="${base}.${{ github.run_number }}"
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Building Linux bundle $v"
+
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libglib2.0-0 xvfb \
+            libgstreamer1.0-0 gstreamer1.0-plugins-base gstreamer1.0-pipewire
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install . "PySide6-Essentials>=6.6" "pyinstaller>=6.10"
+
+      - name: Build the app (PyInstaller)
+        env:
+          LIGHTSYNC_VERSION: ${{ steps.version.outputs.version }}
+        run: pyinstaller packaging/lightsync.spec --noconfirm --clean
+
+      - name: Add desktop icon and user install helper
+        run: |
+          QT_QPA_PLATFORM=offscreen python packaging/make_icon.py dist/LightSync/lightsync.png
+          install -m 755 packaging/install_linux.sh dist/LightSync/install.sh
+
+      - name: Smoke test the bundle
+        run: |
+          ./dist/LightSync/light-sync-cli --help
+          set +e
+          ./dist/LightSync/light-sync-cli --config /tmp/smoke.json hue-test
+          rc=$?
+          set -e
+          if [ "$rc" -ne 2 ]; then echo "hue-test smoke check failed ($rc)"; exit 1; fi
+          ./dist/LightSync/light-sync-cli --config /tmp/smoke.json add-light --name Test --transport virtual
+          ./dist/LightSync/light-sync-cli --config /tmp/smoke.json show
+          xvfb-run -a ./dist/LightSync/light-sync-cli bench --backend mss --seconds 1 --regions 50
+          QT_QPA_PLATFORM=offscreen ./dist/LightSync/light-sync --help
+          # Ensure host GLib/GStreamer were not bundled (so host PipeWire plugins load cleanly).
+          if find dist/LightSync/_internal -maxdepth 2 \( -name 'libglib-2.0.so*' -o -name 'libgstreamer-1.0.so*' \) | grep -q .; then
+            echo "Host GLib/GStreamer unexpectedly bundled"; exit 1
+          fi
+
+      - name: Package tarball
+        run: |
+          tar -C dist -czf "dist/LightSync-${{ steps.version.outputs.version }}-linux-x86_64.tar.gz" LightSync
+          ls -lh dist/LightSync-*-linux-x86_64.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LightSync-${{ steps.version.outputs.version }}-linux-x86_64
+          path: dist/LightSync-*-linux-x86_64.tar.gz
+          if-no-files-found: error
+
+  release:
+    needs: [build, build-linux]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -lh release-assets
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*
           generate_release_notes: true

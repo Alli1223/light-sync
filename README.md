@@ -98,6 +98,17 @@ pyinstaller packaging/lightsync.spec --noconfirm
 "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" packaging\installer.iss
 ```
 
+### Linux bundle
+
+Download `LightSync-<version>-linux-x86_64.tar.gz` from the
+[Releases page](https://github.com/Alli1223/light-sync/releases), extract it, and run `./LightSync/light-sync` (or run `./LightSync/install.sh` to add a menu entry and `~/.local/bin/light-sync`).
+
+* **Wayland** (GNOME, KDE, wlroots): uses `xdg-desktop-portal` + PipeWire via GStreamer. Make sure GStreamer's PipeWire plugin is installed (already present on Ubuntu Desktop):
+  * Debian / Ubuntu: `sudo apt install gstreamer1.0-pipewire gstreamer1.0-plugins-base`
+  * Fedora: `sudo dnf install gstreamer1 pipewire-gstreamer gstreamer1-plugins-base`
+  * Arch: `sudo pacman -S gstreamer gst-plugins-base gst-plugin-pipewire`
+* **X11**: uses `mss` out of the box.
+
 ### From source
 
 Python 3.11+.
@@ -115,7 +126,7 @@ Windows:
 .venv\Scripts\light-sync
 ```
 
-Linux (X11):
+Linux (Wayland and X11):
 
 ```bash
 .venv/bin/pip install -e ".[gui]"
@@ -360,7 +371,8 @@ shields all count; the bar's length over its full width is your health.
 
 ```
  Windows: DXGI Desktop Duplication ──► GPU mipmaps ──► ~200 px frame (FP16 if HDR)
- X11:     mss                     ──► subsample  ──►         "
+ Wayland: Portal + PipeWire (Gst)  ──► subsample  ──►         "
+ X11:     mss                      ──► subsample  ──►         "
                                                      │
                        tone map (HDR) ─► letterbox detect ─► summed-area table
                                                      │
@@ -416,9 +428,9 @@ there in plain text.
 
 | | Windows | Linux |
 |---|---|---|
-| Capture | DXGI Desktop Duplication (GPU downscale, HDR) | X11 via `mss` |
+| Capture | DXGI Desktop Duplication (GPU downscale, HDR) | Wayland: `xdg-desktop-portal` + PipeWire (GStreamer); X11: `mss` |
 | HDR | Yes (FP16 + tone mapping) | No (SDR) |
-| Wayland | — | Not supported at the moment: run an X11 session, or apps under XWayland |
+| Wayland | — | Supported: picks a screen in the system share dialog once and remembers it (use *Choose screen again…* in the Picture tab to switch) |
 
 * DRM-protected video (e.g. Netflix in a browser) is captured as black by Windows.
   Use a player or browser setting that turns hardware DRM off, or accept black.

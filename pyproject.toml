@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "light-sync"
-version = "0.7.0"
+version = "0.8.0"
 description = "Low-latency screen-to-light sync (ambilight) for ESPHome and Philips Hue lights, with spatial room layout and HDR support."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -18,6 +18,8 @@ dependencies = [
     "platformdirs>=4",
     # AES-GCM for the Hue Entertainment DTLS stream (also needed by aioesphomeapi).
     "cryptography>=42",
+    # Linux Wayland screen capture via xdg-desktop-portal (pure Python, no build deps).
+    "jeepney>=0.8; sys_platform == 'linux'",
 ]
 
 [project.optional-dependencies]

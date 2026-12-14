@@ -40,5 +40,8 @@ def write_ico(path: Path) -> None:
 if __name__ == "__main__":
     app = QGuiApplication(sys.argv[:1])
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name("lightsync.ico")
-    write_ico(out)
+    if out.suffix.lower() == ".png":
+        out.write_bytes(png_bytes(256))
+    else:
+        write_ico(out)
     print(f"wrote {out} ({out.stat().st_size} bytes)")

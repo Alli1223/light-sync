@@ -445,7 +445,7 @@ class SyncEngine:
                         continue
                     backend_key = key
                     try:
-                        backend = create_backend(s)
+                        backend = create_backend(s, abort=stale)
                     except Exception as exc:  # noqa: BLE001
                         if stale():
                             break

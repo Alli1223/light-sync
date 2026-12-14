@@ -1,25 +1,20 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller build for Windows: one folder with light-sync.exe (windowed) and
-light-sync-cli.exe (console) sharing the same runtime.
+"""PyInstaller build for Windows and Linux: one folder with light-sync (GUI) and
+light-sync-cli (CLI) sharing the same runtime.
 
     pyinstaller packaging/lightsync.spec --noconfirm
 
-Set LIGHTSYNC_VERSION (e.g. 0.2.0 or 0.2.0.17) to stamp the exe version info.
+Set LIGHTSYNC_VERSION (e.g. 0.8.0 or 0.8.0.17) to stamp the build version.
 """
 
 import os
 import re
+import sys
 
 from PyInstaller.utils.hooks import collect_submodules
-from PyInstaller.utils.win32.versioninfo import (
-    FixedFileInfo,
-    StringFileInfo,
-    StringStruct,
-    StringTable,
-    VarFileInfo,
-    VarStruct,
-    VSVersionInfo,
-)
+
+IS_WIN = sys.platform == "win32"
+IS_LINUX = sys.platform.startswith("linux")
 
 ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))  # noqa: F821 - provided by PyInstaller
 ICON = os.path.join(SPECPATH, "lightsync.ico")  # noqa: F821
@@ -30,27 +25,40 @@ version = os.environ.get("LIGHTSYNC_VERSION") or base_version
 nums = [int(n) for n in re.findall(r"\d+", version)][:4]
 nums += [0] * (4 - len(nums))
 
-version_info = VSVersionInfo(
-    ffi=FixedFileInfo(filevers=tuple(nums), prodvers=tuple(nums)),
-    kids=[
-        StringFileInfo([
-            StringTable("040904B0", [
-                StringStruct("CompanyName", "LightSync"),
-                StringStruct("FileDescription", "LightSync - screen sync for ESPHome and Philips Hue lights"),
-                StringStruct("FileVersion", version),
-                StringStruct("InternalName", "LightSync"),
-                StringStruct("OriginalFilename", "light-sync.exe"),
-                StringStruct("ProductName", "LightSync"),
-                StringStruct("ProductVersion", version),
-            ])
-        ]),
-        VarFileInfo([VarStruct("Translation", [0x0409, 1200])]),
-    ],
-)
-version_file = os.path.join(workpath, "version_info.txt")  # noqa: F821
 os.makedirs(workpath, exist_ok=True)  # noqa: F821
-with open(version_file, "w", encoding="utf-8") as fh:
-    fh.write(str(version_info))
+
+version_file = None
+if IS_WIN:
+    from PyInstaller.utils.win32.versioninfo import (
+        FixedFileInfo,
+        StringFileInfo,
+        StringStruct,
+        StringTable,
+        VarFileInfo,
+        VarStruct,
+        VSVersionInfo,
+    )
+
+    version_info = VSVersionInfo(
+        ffi=FixedFileInfo(filevers=tuple(nums), prodvers=tuple(nums)),
+        kids=[
+            StringFileInfo([
+                StringTable("040904B0", [
+                    StringStruct("CompanyName", "LightSync"),
+                    StringStruct("FileDescription", "LightSync - screen sync for ESPHome and Philips Hue lights"),
+                    StringStruct("FileVersion", version),
+                    StringStruct("InternalName", "LightSync"),
+                    StringStruct("OriginalFilename", "light-sync.exe"),
+                    StringStruct("ProductName", "LightSync"),
+                    StringStruct("ProductVersion", version),
+                ])
+            ]),
+            VarFileInfo([VarStruct("Translation", [0x0409, 1200])]),
+        ],
+    )
+    version_file = os.path.join(workpath, "version_info.txt")  # noqa: F821
+    with open(version_file, "w", encoding="utf-8") as fh:
+        fh.write(str(version_info))
 
 # The app reads its exact build version from this module (lightsync/__init__.py),
 # which is what the updater compares against the latest release.
@@ -65,6 +73,7 @@ hidden = (
     collect_submodules("aioesphomeapi")
     + collect_submodules("zeroconf")
     + collect_submodules("lightsync")
+    + (collect_submodules("jeepney") if IS_LINUX else [])
     + ["lightsync_build"]
 )
 
@@ -115,14 +124,30 @@ cli = analysis("lightsync_cli.py")
 # software OpenGL fallback, QML/Quick and PDF (dragged in by plugins), and
 # translations (the UI is English).
 DROP = re.compile(
-    r"(opengl32sw\.dll|Qt6(Quick|Qml|QmlModels|QmlMeta|QmlWorkerScript|Pdf|VirtualKeyboard)\w*\.dll"
-    r"|[\\/]translations[\\/]|[\\/]qml[\\/]|qpdf\.dll|qtvirtualkeyboardplugin\.dll)",
+    r"(opengl32sw\.dll|(?:lib)?Qt6(Quick|Qml|QmlModels|QmlMeta|QmlWorkerScript|Pdf|VirtualKeyboard)\w*\.(?:dll|so[\d.]*)"
+    r"|[\\/]translations[\\/]|[\\/]qml[\\/]|(?:lib)?qpdf\.(?:dll|so)|(?:lib)?qtvirtualkeyboardplugin\.(?:dll|so))",
     re.IGNORECASE,
+)
+
+# On Linux, system libraries must come from the host so Qt's Wayland/EGL/X11
+# plugins match the host graphics driver and PortalBackend's ctypes GStreamer
+# calls load the host's PipeWire/GStreamer plugins without GLib ABI conflicts.
+LINUX_HOST_LIBS = re.compile(
+    r"(?:^|[\\/])lib("
+    r"glib-2\.0|gobject-2\.0|gmodule-2\.0|gio-2\.0|gthread-2\.0"
+    r"|gstreamer-1\.0|gst\w+-1\.0|pipewire-0\.3"
+    r"|dbus-1|wayland-\w+|EGL|GL|GLX|GLdispatch|drm|gbm"
+    r"|xcb(?:-\w+)?|X11(?:-\w+)?|xkbcommon(?:-\w+)?"
+    r"|fontconfig|freetype|stdc\+\+|gcc_s"
+    r")\.so(?:\.|$)"
 )
 
 
 def _trim(toc):
-    return [entry for entry in toc if not DROP.search(entry[0])]
+    out = [entry for entry in toc if not DROP.search(entry[0])]
+    if IS_LINUX:
+        out = [entry for entry in out if not LINUX_HOST_LIBS.search(entry[0])]
+    return out
 
 
 for a in (gui, cli):
@@ -136,7 +161,7 @@ gui_exe = EXE(  # noqa: F821
     exclude_binaries=True,
     name="light-sync",  # installer.iss MyAppExe
     console=False,
-    icon=ICON,
+    icon=ICON if IS_WIN else None,
     version=version_file,
     upx=False,
 )
@@ -147,7 +172,7 @@ cli_exe = EXE(  # noqa: F821
     exclude_binaries=True,
     name="light-sync-cli",
     console=True,
-    icon=ICON,
+    icon=ICON if IS_WIN else None,
     version=version_file,
     upx=False,
 )
