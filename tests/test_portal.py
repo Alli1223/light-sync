@@ -29,7 +29,10 @@ WAYLAND = {"XDG_SESSION_TYPE": "wayland", "WAYLAND_DISPLAY": "wayland-0"}
 
 
 # ---------------------------------------------------------- backend selection
-def test_portal_monitor_list_is_the_dialog_choice():
+def test_portal_monitor_list_is_the_dialog_choice(monkeypatch):
+    import lightsync.capture as capture
+
+    monkeypatch.setattr(capture, "available_backends", lambda platform=None: ["portal", "mss"])
     (mon,) = list_monitors("portal")
     assert mon.index == 0
     assert "0x0" not in mon.label() and "dialog" in mon.label()
@@ -380,6 +383,8 @@ def test_backend_close_releases_everything(fake_backend):
 
 
 def test_create_backend_stores_token_in_settings(monkeypatch):
+    import lightsync.capture as capture
+
     seen = {}
 
     class Fake:
@@ -389,6 +394,7 @@ def test_create_backend_stores_token_in_settings(monkeypatch):
             seen.update(token=restore_token, abort=abort)
             on_restore_token("tok-new")
 
+    monkeypatch.setattr(capture, "available_backends", lambda platform=None: ["portal", "mss"])
     monkeypatch.setattr(pb, "PortalBackend", Fake)
     s = SyncSettings(capture_backend="portal", portal_restore_token="tok-old")
     abort = lambda: False  # noqa: E731
@@ -480,11 +486,22 @@ def test_engine_stop_aborts_a_backend_waiting_on_the_user(monkeypatch):
 
 
 # ---------------------------------------------------------------------- GUI
-def test_settings_panel_repick_button_only_for_portal(app):
-    from lightsync.gui.settings_panel import SettingsPanel
+def test_settings_panel_repick_button_only_for_portal(app, monkeypatch):
+    import lightsync.capture as capture
+    import lightsync.gui.settings_panel as sp
+    from lightsync.capture.base import MonitorInfo
 
+    monkeypatch.setattr(capture, "available_backends", lambda platform=None: ["portal", "mss"])
+    monkeypatch.setattr(sp, "available_backends", lambda platform=None: ["portal", "mss"])
+    monkeypatch.setattr(
+        sp,
+        "list_monitors",
+        lambda backend="auto": pb.list_monitors()
+        if backend == "portal"
+        else [MonitorInfo(0, "Display 1", 0, 0, 1920, 1080, True, False)],
+    )
     cfg = AppConfig(sync=SyncSettings(capture_backend="portal", portal_restore_token="tok"))
-    panel = SettingsPanel(cfg)
+    panel = sp.SettingsPanel(cfg)
     assert panel._capture_form.isRowVisible(panel.repick)
     assert not panel.monitor.isEnabled()
     emitted = []
@@ -494,7 +511,7 @@ def test_settings_panel_repick_button_only_for_portal(app):
     panel.deleteLater()
 
     cfg2 = AppConfig(sync=SyncSettings(capture_backend="mss"))
-    panel2 = SettingsPanel(cfg2)
+    panel2 = sp.SettingsPanel(cfg2)
     assert not panel2._capture_form.isRowVisible(panel2.repick)
     assert panel2.monitor.isEnabled()
     panel2.deleteLater()
