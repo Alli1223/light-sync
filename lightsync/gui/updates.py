@@ -74,7 +74,7 @@ class UpdateDialog(QDialog):
             self.status.setText("LightSync will close, update and start again. Your lights are restored first.")
         else:
             self.go_btn = QPushButton("Open release page")
-            self.status.setText("This copy wasn't installed with the LightSync installer, so it can't update itself.")
+            self.status.setText("This copy is running from source (or isn't writable), so it can't update itself.")
         self.go_btn.setDefault(True)
         row.addWidget(self.skip_btn)
         row.addStretch(1)
@@ -112,7 +112,7 @@ class UpdateDialog(QDialog):
             for b in (self.go_btn, self.skip_btn, self.later_btn):
                 b.setEnabled(False)
             self.progress.setVisible(True)
-            self.status.setText("Downloading the installer…")
+            self.status.setText("Downloading the update…")
             self.accept_install()
         else:
             self.accept()
@@ -234,11 +234,11 @@ class UpdateManager(QObject):
             log.info("installing update %s", info.version)
             try:
                 updater.launch_installer(path)
-            except OSError as exc:
+            except (OSError, updater.UpdateError) as exc:
                 fail(str(exc))
                 return
             if dlg is not None:
-                dlg.status.setText("Starting the installer…")
+                dlg.status.setText("Applying the update…")
             self.window.quit_for_update()
 
         def fail(err: str) -> None:

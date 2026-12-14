@@ -61,10 +61,7 @@ EspSync updates itself to LightSync like any other update:
   to swap it, open **Games → Install WoW addon…**
   (see [integrations/wow](integrations/wow/README.md)).
 
-**Automatic updates.** The installed app checks GitHub Releases shortly after it
-starts and then every 6 hours. When there's a newer release, it downloads the
-installer and checks it against the SHA-256 GitHub publishes for the file. It
-then closes (restoring your lights), updates in place and starts again.
+**Automatic updates.** Both the installed Windows app and the Linux bundle check GitHub Releases shortly after starting and then every 6 hours. When there's a newer release, it downloads the update package, checks it against the SHA-256 GitHub publishes for the file, closes (restoring your lights), updates in place, and starts again.
 * It never updates in the middle of a sync session. It waits until you stop syncing.
 * If the window is open you get a 30-second countdown with *Install now / Skip
   this version / Later*. From the tray it just updates and shows a notification.
@@ -108,6 +105,7 @@ Download `LightSync-<version>-linux-x86_64.tar.gz` from the
   * Fedora: `sudo dnf install gstreamer1 pipewire-gstreamer gstreamer1-plugins-base`
   * Arch: `sudo pacman -S gstreamer gst-plugins-base gst-plugin-pipewire`
 * **X11**: uses `mss` out of the box.
+* **Automatic updates**: the Linux bundle updates itself in place (provided its folder is writable, e.g. `~/.local/share/LightSync` from `install.sh` or an extracted user folder), just like the Windows installer.
 
 ### From source
 

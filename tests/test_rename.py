@@ -200,12 +200,12 @@ def test_updater_uses_the_renamed_repo():
 
 
 def test_release_has_both_installers_prefers_the_new_name():
-    info = updater.parse_release(_release("EspSync-Setup-0.7.0.exe", "LightSync-Setup-0.7.0.exe"))
+    info = updater.parse_release(_release("EspSync-Setup-0.7.0.exe", "LightSync-Setup-0.7.0.exe"), plat="win32")
     assert info.asset_name == "LightSync-Setup-0.7.0.exe"
 
 
 def test_release_with_only_the_old_installer_name_still_updates():
-    info = updater.parse_release(_release("EspSync-Setup-0.7.0.exe"))
+    info = updater.parse_release(_release("EspSync-Setup-0.7.0.exe"), plat="win32")
     assert info.asset_name == "EspSync-Setup-0.7.0.exe" and info.installable
 
 

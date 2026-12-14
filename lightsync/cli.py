@@ -540,7 +540,7 @@ def cmd_update(args: argparse.Namespace) -> int:
     if args.check:
         return 0
     if not (args.download_only or updater.is_installed_build()):
-        print("This copy wasn't installed with the LightSync installer; download it from the release page.")
+        print("This copy isn't an updatable installed build; download the release from the release page.")
         return 0
 
     def progress(done: int, total: int) -> None:
@@ -554,8 +554,12 @@ def cmd_update(args: argparse.Namespace) -> int:
     print(f"\n  verified {path} (sha256 {info.sha256[:16] + '...' if info.sha256 else 'not published'})")
     if args.download_only:
         return 0
-    updater.launch_installer(path, relaunch=False)
-    print("Installer started; it will close LightSync if it is running.")
+    try:
+        updater.launch_installer(path, relaunch=False)
+    except (OSError, updater.UpdateError) as exc:
+        print(f"Update failed: {exc}", file=sys.stderr)
+        return 1
+    print("Update started; it will close and replace LightSync.")
     return 0
 
 
